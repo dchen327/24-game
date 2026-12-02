@@ -176,6 +176,20 @@ export default function Home() {
       if (storedGameState !== null) {
         try {
           const parsed: SerializedGameState = JSON.parse(storedGameState);
+          // Validate shape before trusting it. JSON.parse + deserializeNums
+          // catch some corruption, but a malformed solveSteps (non-array, or
+          // entries that aren't "A op B = C" strings) would slip through and
+          // later crash SolvedModal's parseEquation. Reject anything off-shape
+          // and fall back to a fresh puzzle.
+          const isValid =
+            Array.isArray(parsed.gameNums) &&
+            Array.isArray(parsed.gameHistory) &&
+            parsed.gameHistory.every((row) => Array.isArray(row)) &&
+            Array.isArray(parsed.solveSteps) &&
+            parsed.solveSteps.every(
+              (s) => typeof s === "string" && s.includes("=") && s.includes(" "),
+            );
+          if (!isValid) throw new Error("malformed saved game state");
           setGameNums(deserializeNums(parsed.gameNums));
           setGameHistory(parsed.gameHistory.map(deserializeNums));
           setSolveSteps(parsed.solveSteps);

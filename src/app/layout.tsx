@@ -42,12 +42,13 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
 };
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#36393f" },
-  ],
-};
+// NOTE: theme-color is intentionally NOT set here. It's managed dynamically by
+// the inline boot script below and by applyDarkMode(), because it must follow
+// the in-app dark mode toggle (localStorage) rather than the OS color scheme.
+// Letting Next emit media-query theme-color metas would (a) not match the
+// toggle and (b) create duplicate <meta> nodes that the boot script then
+// mutates pre-hydration, risking a hydration mismatch.
+export const viewport: Viewport = {};
 
 export default function RootLayout({
   children,
@@ -57,7 +58,9 @@ export default function RootLayout({
   return (
     <html lang="en" dir="ltr" suppressHydrationWarning>
       <head>
-        <meta name="theme-color" content="#ffffff" />
+        {/* Single, script-controlled theme-color. suppressHydrationWarning
+            because the boot script may flip its content before React hydrates. */}
+        <meta name="theme-color" content="#ffffff" suppressHydrationWarning />
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var d=localStorage.getItem("game-dark-mode");if(d==="true"){document.documentElement.classList.add("dark");var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#36393f");}}catch(e){}})();`,
