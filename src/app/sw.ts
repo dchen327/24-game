@@ -1,6 +1,6 @@
 import { defaultCache } from "@serwist/next/worker";
 import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
-import { Serwist } from "serwist";
+import { disableNavigationPreload, Serwist } from "serwist";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -19,8 +19,15 @@ const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST ?? [],
   skipWaiting: true,
   clientsClaim: true,
-  navigationPreload: true,
+  // Must stay off: Serwist's PrecacheStrategy awaits the preload response
+  // before checking the cache, so on a network that connects but never
+  // answers (plane/captive-portal wifi) navigations hang forever.
+  navigationPreload: false,
   runtimeCaching: defaultCache,
 });
+
+// The preload flag lives on the registration, so installs that previously ran
+// with navigationPreload: true keep it on unless it's explicitly disabled.
+disableNavigationPreload();
 
 serwist.addEventListeners();
